@@ -19,9 +19,11 @@ import ra.project.model.dto.request.auth.UserUpdateRequest;
 import ra.project.model.dto.response.JWTResponse;
 import ra.project.model.entity.Role;
 import ra.project.model.entity.User;
+import ra.project.model.entity.VerificationToken;
 import ra.project.model.enums.*;
 import ra.project.repository.RoleRepository;
 import ra.project.repository.UserRepository;
+import ra.project.repository.VerificationTokenRepository;
 import ra.project.security.jwt.JWTProvider;
 import ra.project.security.principal.UserPrincipal;
 import ra.project.service.cloudinary.CloudinaryService;
@@ -29,6 +31,7 @@ import ra.project.service.cloudinary.CloudinaryService;
 
 import java.io.IOException;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -40,6 +43,8 @@ public class AuthServiceImpl implements AuthService {
     private UserRepository userRepository;
 
     @Autowired
+    private VerificationTokenRepository verificationTokenRepository;
+    @Autowired
     private CloudinaryService cloudinaryService;
     private final PasswordEncoder passwordEncoder =  new BCryptPasswordEncoder();
     @Autowired
@@ -49,7 +54,8 @@ public class AuthServiceImpl implements AuthService {
     @Autowired
     private AuthenticationManager authenticationManager;
 
-    private final JavaMailSender mailSender =  new JavaMailSenderImpl();
+    @Autowired
+    private JavaMailSender mailSender ;
 
     @Override
     public void sendVerificationEmail(String username, String email) {
@@ -61,6 +67,12 @@ public class AuthServiceImpl implements AuthService {
 
         // Gửi mail
         SimpleMailMessage mailMessage = new SimpleMailMessage();
+        VerificationToken verifyToken = new VerificationToken();
+        verifyToken.setEmail(email);
+        verifyToken.setOtp(token);
+        verifyToken.setExpiryTime(LocalDateTime.now().plusMinutes(10));
+        verificationTokenRepository.save(verifyToken);
+
         mailMessage.setTo(email);
         mailMessage.setSubject("Xác nhận email");
         mailMessage.setText("Đây là token của bạn: " + token);
@@ -90,17 +102,39 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public JWTResponse login(UserLogin userLogin) {
-        Authentication authentication = null;
-        try{
-            authentication = authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(userLogin.getUsername(),userLogin.getPassword()));
-        }catch(AuthenticationException e){
-            log.error("Sai username hoac password!");
+        Authentication authentication;
+        try {
+            authentication = authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(
+                            userLogin.getUsername(),
+                            userLogin.getPassword()
+                    )
+            );
+        } catch (AuthenticationException e) {
+            // Khi username hoặc password sai
+            throw new RuntimeException("Invalid username or password");
         }
 
-        assert authentication != null;
+        // Lấy thông tin user principal
         UserPrincipal userDetails = (UserPrincipal) authentication.getPrincipal();
+        User currentUser = userRepository.findByUsername(userDetails.getUsername())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        // Kiểm tra trạng thái verify
+        if (currentUser.getIsVerify() == VerificationStatus.NOT_VERIFIED) {
+            throw new RuntimeException(
+                    "Your account has not been verified. Please verify your email before logging in."
+            );
+        }
+
+        // Tạo token
         String token = jwtProvider.generateToken(userDetails.getUsername());
 
+        // Cập nhật trạng thái đăng nhập
+        currentUser.setIsLogin(LoginState.LOGGED_IN);
+        userRepository.save(currentUser);
+
+        // Trả về JWTResponse
         return JWTResponse.builder()
                 .username(userDetails.getUsername())
                 .fullname(userDetails.getUser().getFullname())
@@ -111,6 +145,7 @@ public class AuthServiceImpl implements AuthService {
                 .token(token)
                 .build();
     }
+
 
     private List<Role> mapRoleStringToRole(List<String> roles) {
         List<Role> roleList = new ArrayList<>();
@@ -138,21 +173,24 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public void verifyEmail(String token) {
-        // 1. Kiểm tra token hợp lệ
-        if (!jwtProvider.validateToken(token)) {
-            throw new NoSuchElementException("Invalid or expired verification token");
+    public void verifyEmail(String otp, String email) {
+        VerificationToken token = verificationTokenRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("OTP not found"));
+
+        if (token.getExpiryTime().isBefore(LocalDateTime.now())) {
+            throw new RuntimeException("OTP expired");
         }
-        // 2. Lấy username từ token
-        String username = jwtProvider.getUsernameFromToken(token);
 
-        // 3. Tìm user trong DB
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new NoSuchElementException("User not found"));
+        if (!token.getOtp().equals(otp)) {
+            throw new RuntimeException("OTP incorrect");
+        }
 
-        // 4. Cập nhật trạng thái verify
+        // Update trạng thái user
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
         user.setIsVerify(VerificationStatus.VERIFIED);
         userRepository.save(user);
+        verificationTokenRepository.delete(token);
     }
 
     @Override

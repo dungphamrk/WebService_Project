@@ -79,25 +79,33 @@ public class CategoryController {
     @DeleteMapping("/{id}")
     public ResponseEntity<APIResponse<Category>> deleteCategory(@PathVariable Integer id) {
         Category category =categoryService.findCategoryById(id);
-        DataResponse<Category> dataResponse = new DataResponse<>(
-                Collections.singletonList(category),
-                null
-        );
-
-        APIResponse<Category> response = new APIResponse<>(
-                true,
-                "Category retrieved successfully",
-                dataResponse,
-                Collections.emptyList(),
-                LocalDateTime.now()
-        );
-
-        return new ResponseEntity<>(response, HttpStatus.OK);
+        APIResponse<Category> response;
+        if (categoryService.deleteCategory(id)){
+            response = new APIResponse<>(
+                    true,
+                    "Category deleted successfully",
+                    null,
+                    Collections.emptyList(),
+                    LocalDateTime.now()
+            );
+            return new ResponseEntity<>(response, HttpStatus.OK);
+        }else {
+            response = new APIResponse<>(
+                    false,
+                    "Category can't be deleted",
+                    null,
+                    Collections.emptyList(),
+                    LocalDateTime.now()
+            );
+            return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
+        }
     }
 
-    @PutMapping
-    public ResponseEntity<APIResponse<Category>> updateCategory(@Valid @RequestBody CategoryRequest categoryRequest, Integer categoryId) {
-        Category updatedUser = categoryService.updateCategory(categoryId, categoryRequest);
+    @PutMapping("/{id}")
+    public ResponseEntity<APIResponse<Category>> updateCategory(
+            @Valid @RequestBody CategoryRequest categoryRequest,
+            @PathVariable Integer id) {
+        Category updatedUser = categoryService.updateCategory(id, categoryRequest);
 
         DataResponse<Category> dataResponse = new DataResponse<>(
                 Collections.singletonList(updatedUser),

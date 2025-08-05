@@ -103,10 +103,10 @@ public class UserController {
     }
 
     // API 10: Cập nhật trạng thái user
-    @PutMapping("/{id}/status")
+    @PutMapping("/{id}/{status}")
     public ResponseEntity<APIResponse<User>> updateUserStatus(
             @PathVariable Integer id,
-            @RequestBody UserStatus status) {
+            @PathVariable UserStatus status) {
 
         User updatedUser = userService.updateUserStatus(id, status);
 

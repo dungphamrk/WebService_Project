@@ -30,7 +30,7 @@ public class InvoiceController {
             @RequestParam(required = false) LocalDate startDate,
             @RequestParam(required = false) LocalDate endDate) {
         Page<Invoice> invoices = invoiceService.getInvoices(pageable, status, startDate, endDate);
-        DataResponse<Page<Invoice>> dataResponse = new DataResponse<>(invoices, null);
+        DataResponse<Page<Invoice>> dataResponse = new DataResponse<>(Collections.singletonList(invoices), null);
         APIResponse<Page<Invoice>> apiResponse = new APIResponse<>(
                 true,
                 "Invoices retrieved successfully",
@@ -44,7 +44,7 @@ public class InvoiceController {
     @GetMapping("/invoices/{id}")
     public ResponseEntity<APIResponse<Invoice>> getInvoiceById(@PathVariable Integer id) {
         Invoice invoice = invoiceService.getInvoiceById(id);
-        DataResponse<Invoice> dataResponse = new DataResponse<>(invoice, null);
+        DataResponse<Invoice> dataResponse = new DataResponse<>(Collections.singletonList(invoice), null);
         APIResponse<Invoice> apiResponse = new APIResponse<>(
                 true,
                 "Invoice retrieved successfully",
@@ -59,7 +59,7 @@ public class InvoiceController {
     public ResponseEntity<APIResponse<Invoice>> createInvoice(@RequestBody Integer orderId) {
         Invoice invoice = invoiceService.createInvoiceFromOrder(
                 invoiceService.getInvoiceByOrderId(orderId).getOrder());
-        DataResponse<Invoice> dataResponse = new DataResponse<>(invoice, null);
+        DataResponse<Invoice> dataResponse = new DataResponse<>(Collections.singletonList(invoice), null);
         APIResponse<Invoice> apiResponse = new APIResponse<>(
                 true,
                 "Invoice created successfully",
@@ -75,7 +75,7 @@ public class InvoiceController {
             @PathVariable Integer id,
             @RequestBody String status) {
         Invoice invoice = invoiceService.updateInvoiceStatus(id, InvoiceStatus.valueOf(status.toUpperCase()));
-        DataResponse<Invoice> dataResponse = new DataResponse<>(invoice, null);
+        DataResponse<Invoice> dataResponse = new DataResponse<>(Collections.singletonList(invoice), null);
         APIResponse<Invoice> apiResponse = new APIResponse<>(
                 true,
                 "Invoice status updated successfully",
@@ -89,7 +89,7 @@ public class InvoiceController {
     @GetMapping("/orders/{orderId}/invoice")
     public ResponseEntity<APIResponse<Invoice>> getInvoiceByOrderId(@PathVariable Integer orderId) {
         Invoice invoice = invoiceService.getInvoiceByOrderId(orderId);
-        DataResponse<Invoice> dataResponse = new DataResponse<>(invoice, null);
+        DataResponse<Invoice> dataResponse = new DataResponse<>(Collections.singletonList(invoice), null);
         APIResponse<Invoice> apiResponse = new APIResponse<>(
                 true,
                 "Invoice retrieved successfully",

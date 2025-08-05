@@ -1,5 +1,6 @@
 package ra.project.controller;
 
+import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -7,10 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
-import ra.project.model.dto.request.auth.ChangePasswordRequest;
-import ra.project.model.dto.request.auth.UserLogin;
-import ra.project.model.dto.request.auth.UserRegister;
-import ra.project.model.dto.request.auth.UserUpdateRequest;
+import ra.project.model.dto.request.auth.*;
 import ra.project.model.dto.response.APIResponse;
 import ra.project.model.dto.response.DataResponse;
 import ra.project.model.dto.response.JWTResponse;
@@ -31,7 +29,9 @@ public class AuthController {
     /**
      * Đăng ký tài khoản mới
      */
+
     @PostMapping("/register")
+    @Transactional
     public ResponseEntity<APIResponse<User>> registerUser(@Valid @RequestBody UserRegister userRegister) {
         User registeredUser = authService.registerUser(userRegister);
         authService.sendVerificationEmail(userRegister.getUsername(), userRegister.getEmail());
@@ -46,6 +46,7 @@ public class AuthController {
     /**
      * Đăng nhập, trả về JWT
      */
+
     @PostMapping("/login")
     public ResponseEntity<APIResponse<JWTResponse>> login(@Valid @RequestBody UserLogin userLogin) {
         JWTResponse jwtResponse = authService.login(userLogin);
@@ -62,8 +63,8 @@ public class AuthController {
      * Xác thực email bằng token
      */
     @PostMapping("/verify")
-    public ResponseEntity<APIResponse<String>> verifyEmail(@RequestParam String token) {
-        authService.verifyEmail(token);
+    public ResponseEntity<APIResponse<String>> verifyEmail(@RequestBody VerifyEmailRequest verifyEmailRequest) {
+        authService.verifyEmail(verifyEmailRequest.getOtp(), verifyEmailRequest.getEmail());
 
         DataResponse<String> dataResponse = new DataResponse<>(
                 Collections.singletonList("Email verified successfully"),

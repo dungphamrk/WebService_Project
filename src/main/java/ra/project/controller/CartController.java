@@ -7,10 +7,12 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
+import ra.project.model.dto.request.cart.CartItemRequest;
 import ra.project.model.dto.response.APIResponse;
 import ra.project.model.dto.response.DataResponse;
 import ra.project.model.entity.CartItem;
 import ra.project.model.entity.User;
+import ra.project.repository.ProductRepository;
 import ra.project.repository.UserRepository;
 import ra.project.security.principal.UserPrincipal;
 import ra.project.service.cart.CartService;
@@ -30,6 +32,8 @@ public class CartController {
     @Autowired
     private CartService cartService;
     private UserManageService userManageService;
+    @Autowired
+    private ProductRepository productRepository;
 
     @GetMapping
     public ResponseEntity<APIResponse<CartItem>> getUserCartItems(@AuthenticationPrincipal UserPrincipal userPrincipal) {
@@ -50,11 +54,15 @@ public class CartController {
 
     @PostMapping("/items")
     public ResponseEntity<APIResponse<CartItem>> addCartItem(@AuthenticationPrincipal UserPrincipal userPrincipal,
-                                                             @RequestBody CartItem cartItem) {
+                                                             @RequestBody CartItemRequest cartItemRequest) {
         String username = userPrincipal.getUsername();
         User currentUser = userRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
-        CartItem savedCartItem = cartService.addCartItem(currentUser, cartItem);
+        CartItem newCartItem = CartItem.builder()
+                .product(productRepository.findByProductId(cartItemRequest.getProductId()))
+                .quantity(cartItemRequest.getQuantity())
+                .build();
+        CartItem savedCartItem = cartService.addCartItem(currentUser, newCartItem);
         DataResponse<CartItem> dataResponse = new DataResponse<>(Collections.singletonList( savedCartItem), null);
         APIResponse<CartItem> apiResponse = new APIResponse<>(
                 true,

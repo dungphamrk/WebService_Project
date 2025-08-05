@@ -6,6 +6,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import ra.project.model.dto.request.product.ProductRequest;
 import ra.project.model.entity.Product;
+import ra.project.repository.CategoryRepository;
 import ra.project.repository.ProductRepository;
 
 import java.time.LocalDate;
@@ -16,6 +17,8 @@ public class ProductServiceImp implements ProductService {
     @Autowired
     private ProductRepository productRepository;
 
+    @Autowired
+    private CategoryRepository categoryRepository;
     @Override
     public Page<Product> findAllProducts(Pageable pageable) {
         return productRepository.findAll(pageable);
@@ -27,6 +30,9 @@ public class ProductServiceImp implements ProductService {
         Product newProduct = Product.builder()
                 .name(product.getName())
                 .description(product.getDescription())
+                .category(categoryRepository.findCategoryById(product.getCategoryId()))
+                .price(product.getPrice())
+                .stock(product.getStock())
                 .createdAt(LocalDate.now())
                 .updatedAt(LocalDate.now())
                 .build();
@@ -40,6 +46,9 @@ public class ProductServiceImp implements ProductService {
         product.setName(productRequest.getName());
         product.setDescription(productRequest.getDescription());
         product.setUpdatedAt(LocalDate.now());
+        product.setPrice(productRequest.getPrice());
+        product.setStock(productRequest.getStock());
+        product.setCategory(categoryRepository.findCategoryById(productRequest.getCategoryId()));
         return productRepository.save(product);
     }
 

@@ -116,8 +116,10 @@ public class ProductController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @PutMapping
-    public ResponseEntity<APIResponse<Product>> updateProduct(@Valid @RequestBody ProductRequest productRequest, Integer productId) {
+    @PutMapping("/{productId}")
+    public ResponseEntity<APIResponse<Product>> updateProduct(
+            @Valid @RequestBody ProductRequest productRequest,
+            @PathVariable Integer productId) {
         Product updatedUser = productService.updateProduct(productId, productRequest);
 
         DataResponse<Product> dataResponse = new DataResponse<>(

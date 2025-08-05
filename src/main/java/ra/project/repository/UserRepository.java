@@ -17,4 +17,6 @@ public interface UserRepository extends JpaRepository<User,Integer> {
 
     // Kiểm tra sự tồn tại của email
     boolean existsByEmail(String email);
+
+    Optional<User> findByEmail(String email);
 }

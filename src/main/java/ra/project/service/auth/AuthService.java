@@ -13,7 +13,7 @@ public interface AuthService {
 
     JWTResponse login(UserLogin userLogin);
 
-    void verifyEmail(String token);
+    void verifyEmail(String otp, String email);
 
     User getUserProfile(String username);
 

@@ -61,8 +61,7 @@ public class SpringSecurity {
                 .authorizeHttpRequests(authorizeRequests -> authorizeRequests
 
                         // AUTH
-                        .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/verify").hasAnyRole("ADMIN", "CUSTOMER", "SALES")
+                        .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login","/api/auth/verify").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/profile").hasAnyRole("ADMIN", "CUSTOMER", "SALES")
                         .requestMatchers(HttpMethod.PUT, "/api/auth/profile").hasAnyRole("ADMIN", "CUSTOMER", "SALES")
                         .requestMatchers(HttpMethod.PUT, "/api/auth/change-password").hasAnyRole("ADMIN", "CUSTOMER", "SALES")

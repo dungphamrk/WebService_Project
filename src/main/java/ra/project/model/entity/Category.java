@@ -1,5 +1,6 @@
 package ra.project.model.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.*;
 import jakarta.persistence.*;
 import java.time.LocalDate;
@@ -28,6 +29,7 @@ public class Category {
     @Column(columnDefinition = "DATE")
     private LocalDate updatedAt;
 
+    @JsonIgnore
     @OneToMany(mappedBy = "category")
     private List<Product> products;
 }

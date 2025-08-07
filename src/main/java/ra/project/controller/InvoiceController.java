@@ -2,7 +2,9 @@ package ra.project.controller;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -10,6 +12,7 @@ import ra.project.model.dto.request.invoice.CreateInvoiceRequest;
 import ra.project.model.dto.request.invoice.UpdateInvoiceStatusRequest;
 import ra.project.model.dto.response.APIResponse;
 import ra.project.model.dto.response.DataResponse;
+import ra.project.model.dto.response.Pagination;
 import ra.project.model.dto.response.invoice.InvoiceResponse;
 import ra.project.model.entity.Invoice;
 import ra.project.model.enums.InvoiceStatus;
@@ -27,18 +30,42 @@ public class InvoiceController {
     private InvoiceService invoiceService;
 
     @GetMapping
-    public ResponseEntity<APIResponse<Page<InvoiceResponse>>> getInvoices(
-            Pageable pageable,
+    public ResponseEntity<APIResponse<InvoiceResponse>> getInvoices(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
             @RequestParam(required = false) InvoiceStatus status,
-            @RequestParam(required = false) LocalDate startDate,
-            @RequestParam(required = false) LocalDate endDate) {
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
 
-        Page<InvoiceResponse> responsePage = invoiceService
+        Pageable pageable = PageRequest.of(page, size);
+
+        Page<InvoiceResponse> invoicePage = invoiceService
                 .getInvoices(pageable, status, startDate, endDate)
                 .map(this::mapToResponse);
 
-        return buildResponse(responsePage, "Invoices retrieved successfully", HttpStatus.OK);
+        Pagination pagination = new Pagination(
+                invoicePage.getNumber(),
+                invoicePage.getSize(),
+                invoicePage.getTotalPages(),
+                (int) invoicePage.getTotalElements()
+        );
+
+        DataResponse<InvoiceResponse> dataResponse = new DataResponse<>(
+                invoicePage.getContent(),
+                pagination
+        );
+
+        APIResponse<InvoiceResponse> response = new APIResponse<>(
+                true,
+                "Invoices retrieved successfully",
+                dataResponse,
+                Collections.emptyList(),
+                LocalDateTime.now()
+        );
+
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
+
 
     @GetMapping("/{id}")
     public ResponseEntity<APIResponse<InvoiceResponse>> getInvoiceById(@PathVariable Integer id) {

@@ -1,13 +1,17 @@
 package ra.project.service.report;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
-import ra.project.model.dto.request.report.SalesSummary;
-import ra.project.model.dto.request.report.TopProductReport;
+import ra.project.model.dto.response.report.*;
 import ra.project.model.entity.Invoice;
 import ra.project.model.entity.OrderItem;
+import ra.project.model.entity.Product;
+import ra.project.model.enums.DeletionStatus;
+import ra.project.model.enums.InvoiceStatus;
 import ra.project.repository.InvoiceRepository;
 import ra.project.repository.OrderItemRepository;
+import ra.project.repository.OrderRepository;
 import ra.project.repository.ProductRepository;
 
 import java.math.BigDecimal;
@@ -27,60 +31,54 @@ public class ReportServiceImp implements ReportService {
     @Autowired
     private ProductRepository productRepository;
 
+    @Autowired
+    private OrderRepository orderRepository;
+
+
     @Override
-    public SalesSummary getSalesSummary(String period) {
-        LocalDate endDate = LocalDate.now();
-        LocalDate startDate = switch (period.toLowerCase()) {
-            case "week" -> endDate.minusDays(7);
-            case "month" -> endDate.minusMonths(1);
-            case "quarter" -> endDate.minusMonths(3);
-            case "year" -> endDate.minusYears(1);
-            default -> throw new IllegalArgumentException("Invalid period: " + period);
-        };
-
-        List<Invoice> invoices = invoiceRepository.findByCreatedAtBetween(startDate, endDate);
-        BigDecimal totalSales = invoices.stream()
-                .filter(invoice -> invoice.getStatus() == ra.project.model.enums.InvoiceStatus.PAID)
-                .map(Invoice::getTotalAmount)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        return new SalesSummary(period, totalSales, invoices.size());
+    public SalesSummaryResponse getSalesSummary(String period) {
+        LocalDate now = LocalDate.now();
+        LocalDate start;
+        switch (period.toLowerCase()) {
+            case "week" -> start = now.minusWeeks(1);
+            case "month" -> start = now.minusMonths(1);
+            case "quarter" -> start = now.minusMonths(3);
+            case "year" -> start = now.minusYears(1);
+            default -> throw new IllegalArgumentException("Invalid period");
+        }
+        BigDecimal totalRevenue = invoiceRepository.sumRevenueInPeriod(start, now);
+        int totalPaidInvoices = (int) invoiceRepository.findAll().stream()
+                .filter(i -> i.getStatus() == InvoiceStatus.PAID && !i.getCreatedAt().isBefore(start))
+                .count();
+        int totalOrders = (int) orderRepository.findAll().stream()
+                .filter(o -> !o.getCreatedAt().isBefore(start)).count();
+        return new SalesSummaryResponse(null, totalRevenue, totalPaidInvoices, totalOrders);
     }
 
     @Override
-    public List<TopProductReport> getTopProducts(int limit) {
-        List<OrderItem> orderItems = orderItemRepository.findAll();
-        return orderItems.stream()
-                .collect(Collectors.groupingBy(
-                        OrderItem::getProduct,
-                        Collectors.summingInt(OrderItem::getQuantity)))
-                .entrySet().stream()
-                .map(entry -> new TopProductReport(
-                        entry.getKey().getName(),
-                        entry.getValue(),
-                        entry.getKey().getPrice().multiply(BigDecimal.valueOf(entry.getValue()))))
-                .sorted((a, b) -> b.getQuantity().compareTo(a.getQuantity()))
-                .limit(limit)
+    public List<TopProductResponse> getTopProducts(int limit) {
+        List<Object[]> results = orderItemRepository.topSellingProducts(PageRequest.of(0, limit));
+        return results.stream().map(obj -> {
+            Product product = (Product) obj[0];
+            Long quantitySold = (Long) obj[1];
+            return new TopProductResponse(product.getId(), product.getName(), quantitySold);
+        }).collect(Collectors.toList());
+    }
+
+    @Override
+    public RevenueReportResponse getRevenueInPeriod(LocalDate start, LocalDate end) {
+        List<Object[]> revenues = invoiceRepository.revenueByMonth(start, end);
+        List<RevenueByTime> dtos = revenues.stream()
+                .map(obj -> new RevenueByTime("Tháng " + obj[0], (BigDecimal) obj[1]))
                 .collect(Collectors.toList());
+        return new RevenueReportResponse(dtos);
     }
 
     @Override
-    public SalesSummary getRevenueReport(LocalDate startDate, LocalDate endDate) {
-        List<Invoice> invoices = invoiceRepository.findByCreatedAtBetween(startDate, endDate);
-        BigDecimal totalRevenue = invoices.stream()
-                .filter(invoice -> invoice.getStatus() == ra.project.model.enums.InvoiceStatus.PAID)
-                .map(Invoice::getTotalAmount)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-        return new SalesSummary("custom", totalRevenue, invoices.size());
-    }
-
-    @Override
-    public List<TopProductReport> getInventoryReport() {
+    public List<InventoryProductResponse> getInventoryReport() {
         return productRepository.findAll().stream()
-                .map(product -> new TopProductReport(
-                        product.getName(),
-                        product.getStock(),
-                        product.getPrice().multiply(BigDecimal.valueOf(product.getStock()))))
+                .filter(p -> p.getIsDeleted() != DeletionStatus.DELETED)
+                .map(p -> new InventoryProductResponse(p.getId(), p.getName(), p.getStock()))
                 .collect(Collectors.toList());
     }
 }

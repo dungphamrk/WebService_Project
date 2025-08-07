@@ -5,24 +5,24 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
-import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 import ra.project.model.dto.request.cart.CartItemRequest;
+import ra.project.model.dto.request.cart.UpdateCartItemRequest;
 import ra.project.model.dto.response.APIResponse;
 import ra.project.model.dto.response.DataResponse;
+import ra.project.model.dto.response.cart.CartItemResponse;
 import ra.project.model.entity.CartItem;
 import ra.project.model.entity.User;
-import ra.project.repository.ProductRepository;
 import ra.project.repository.UserRepository;
 import ra.project.security.principal.UserPrincipal;
 import ra.project.service.cart.CartService;
-import ra.project.service.user.UserManageService;
 
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
 
-@Controller
+@RestController
 @RequestMapping("/api/cart")
 public class CartController {
 
@@ -31,99 +31,132 @@ public class CartController {
 
     @Autowired
     private CartService cartService;
-    private UserManageService userManageService;
-    @Autowired
-    private ProductRepository productRepository;
 
+    // =============== GET CART ITEMS ===============
     @GetMapping
-    public ResponseEntity<APIResponse<CartItem>> getUserCartItems(@AuthenticationPrincipal UserPrincipal userPrincipal) {
-        String username = userPrincipal.getUsername();
-        User currentUser = userRepository.findByUsername(username)
-                .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
+    public ResponseEntity<APIResponse<CartItemResponse>> getUserCartItems(
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        User currentUser = getCurrentUser(userPrincipal);
         List<CartItem> cartItems = cartService.getCartItemsByUser(currentUser);
-        DataResponse<CartItem> dataResponse = new DataResponse<>(cartItems, null);
-        APIResponse<CartItem> apiResponse = new APIResponse<>(
-                true,
-                "Cart items retrieved successfully",
-                dataResponse,
-                Collections.emptyList(),
-                LocalDateTime.now()
-        );
-        return new ResponseEntity<>(apiResponse, HttpStatus.OK);
+
+        List<CartItemResponse> cartItemResponses = cartItems.stream()
+                .map(item -> new CartItemResponse(
+                        item.getId(),
+                        item.getProduct().getId(),
+                        item.getProduct().getName(),
+                        item.getQuantity(),
+                        item.getProduct().getPrice()
+                ))
+                .collect(Collectors.toList());
+
+        return buildResponse(true, "Cart items retrieved successfully",
+                new DataResponse<>(cartItemResponses, null), HttpStatus.OK);
     }
 
+    // =============== ADD ITEM ===============
     @PostMapping("/items")
-    public ResponseEntity<APIResponse<CartItem>> addCartItem(@AuthenticationPrincipal UserPrincipal userPrincipal,
-                                                             @RequestBody CartItemRequest cartItemRequest) {
-        String username = userPrincipal.getUsername();
-        User currentUser = userRepository.findByUsername(username)
-                .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
-        CartItem newCartItem = CartItem.builder()
-                .product(productRepository.findByProductId(cartItemRequest.getProductId()))
-                .quantity(cartItemRequest.getQuantity())
-                .build();
-        CartItem savedCartItem = cartService.addCartItem(currentUser, newCartItem);
-        DataResponse<CartItem> dataResponse = new DataResponse<>(Collections.singletonList( savedCartItem), null);
-        APIResponse<CartItem> apiResponse = new APIResponse<>(
-                true,
-                "Cart item added successfully",
-                dataResponse,
-                Collections.emptyList(),
-                LocalDateTime.now()
+    public ResponseEntity<APIResponse<CartItemResponse>> addCartItem(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @RequestBody CartItemRequest cartItemRequest) {
+
+        User currentUser = getCurrentUser(userPrincipal);
+
+        CartItem savedCartItem = cartService.addOrUpdateCartItem(
+                currentUser,
+                cartItemRequest.getProductId(),
+                cartItemRequest.getQuantity(),
+                true
         );
-        return new ResponseEntity<>(apiResponse, HttpStatus.CREATED);
+
+        CartItemResponse cartItemResponse = new CartItemResponse(
+                savedCartItem.getId(),
+                savedCartItem.getProduct().getId(),
+                savedCartItem.getProduct().getName(),
+                savedCartItem.getQuantity(),
+                savedCartItem.getProduct().getPrice()
+        );
+
+        return buildResponse(true, "Cart item added successfully",
+                new DataResponse<>(Collections.singletonList(cartItemResponse), null),
+                HttpStatus.CREATED);
     }
 
+    // =============== UPDATE ITEM ===============
     @PutMapping("/items/{id}")
-    public ResponseEntity<APIResponse<CartItem>> updateCartItem(@AuthenticationPrincipal UserPrincipal userPrincipal,
-                                                                @PathVariable Integer id,
-                                                                @RequestBody CartItem cartItem) {
-        String username = userPrincipal.getUsername();
-        User currentUser = userRepository.findByUsername(username)
-                .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
-        CartItem updatedCartItem = cartService.updateCartItem(currentUser, id, cartItem.getQuantity());
-        DataResponse<CartItem> dataResponse = new DataResponse<>(Collections.singletonList(updatedCartItem), null);
-        APIResponse<CartItem> apiResponse = new APIResponse<>(
-                true,
-                "Cart item updated successfully",
-                dataResponse,
-                Collections.emptyList(),
-                LocalDateTime.now()
+    public ResponseEntity<APIResponse<CartItemResponse>> updateCartItem(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Integer id,
+            @RequestBody UpdateCartItemRequest updateCartItemRequest) {
+
+        User currentUser = getCurrentUser(userPrincipal);
+
+        // Sử dụng service mới: updateCartItem (có điều chỉnh stock = true)
+        CartItem updatedCartItem = cartService.updateCartItem(
+                currentUser,
+                id,
+                updateCartItemRequest.getQuantity(),
+                true // luôn điều chỉnh stock khi update
         );
-        return new ResponseEntity<>(apiResponse, HttpStatus.OK);
+
+        CartItemResponse cartItemResponse = null;
+        if (updatedCartItem != null) {
+            cartItemResponse = new CartItemResponse(
+                    updatedCartItem.getId(),
+                    updatedCartItem.getProduct().getId(),
+                    updatedCartItem.getProduct().getName(),
+                    updatedCartItem.getQuantity(),
+                    updatedCartItem.getProduct().getPrice()
+            );
+        }
+
+        return buildResponse(true, "Cart item updated successfully",
+                cartItemResponse == null
+                        ? null
+                        : new DataResponse<>(Collections.singletonList(cartItemResponse), null),
+                HttpStatus.OK);
     }
 
+    // =============== DELETE ITEM ===============
     @DeleteMapping("/items/{id}")
-    public ResponseEntity<APIResponse<Void>> deleteCartItem(@AuthenticationPrincipal UserPrincipal userPrincipal,
-                                                            @PathVariable Integer id) {
-        String username = userPrincipal.getUsername();
-        User currentUser = userRepository.findByUsername(username)
-                .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
-        cartService.deleteCartItem(currentUser, id);
-        APIResponse<Void> apiResponse = new APIResponse<>(
-                true,
-                "Cart item deleted successfully",
-                null,
-                Collections.emptyList(),
-                LocalDateTime.now()
-        );
-        return new ResponseEntity<>(apiResponse, HttpStatus.OK);
+    public ResponseEntity<APIResponse<Void>> deleteCartItem(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @PathVariable Integer id) {
+
+        User currentUser = getCurrentUser(userPrincipal);
+
+        // Sử dụng service mới: deleteCartItem (restoreStock = true)
+        cartService.deleteCartItem(currentUser, id, true);
+
+        return buildResponse(true, "Cart item deleted successfully",
+                null, HttpStatus.OK);
     }
 
-    @PostMapping("/clear")
-    public ResponseEntity<APIResponse<CartItem>> clearCart(@AuthenticationPrincipal UserPrincipal userPrincipal) {
+    // =============== CLEAR CART ===============
+    @DeleteMapping("/clear")
+    public ResponseEntity<APIResponse<CartItemResponse>> clearCart(
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        User currentUser = getCurrentUser(userPrincipal);
+
+        // Sử dụng service mới: clearCart (restoreStock = true)
+        cartService.clearCart(currentUser, true);
+
+        return buildResponse(true, "Your cart has been cleared successfully",
+                null, HttpStatus.OK);
+    }
+
+    // ----------- Helper methods -----------
+    private User getCurrentUser(UserPrincipal userPrincipal) {
         String username = userPrincipal.getUsername();
-        User currentUser = userRepository.findByUsername(username)
+        return userRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
-        currentUser.setCartItems(null);
-        userManageService.updateUser(currentUser.getId(), currentUser);
-        APIResponse<CartItem> apiResponse = new APIResponse<>(
-                true,
-                "Your cart has cleaned successfully",
-                null,
-                Collections.emptyList(),
-                LocalDateTime.now()
-        );
-        return new ResponseEntity<>(apiResponse, HttpStatus.OK);
+    }
+
+    private <T> ResponseEntity<APIResponse<T>> buildResponse(
+            boolean success, String message, DataResponse<T> data, HttpStatus status) {
+        APIResponse<T> apiResponse = new APIResponse<>(
+                success, message, data, Collections.emptyList(), LocalDateTime.now());
+        return new ResponseEntity<>(apiResponse, status);
     }
 }

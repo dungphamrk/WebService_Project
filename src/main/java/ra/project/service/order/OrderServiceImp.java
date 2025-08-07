@@ -14,6 +14,7 @@ import ra.project.service.OrderService;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -52,46 +53,72 @@ public class OrderServiceImp implements OrderService {
     @Override
     @Transactional
     public Order createOrderFromCart(User user) {
+        // 1. Lấy cart items
         List<CartItem> cartItems = cartItemRepository.findByUser(user);
         if (cartItems.isEmpty()) {
             throw new IllegalStateException("Cart is empty");
         }
 
+        // 2. Tạo order mới
         Order order = Order.builder()
                 .user(user)
                 .status(OrderStatus.PENDING)
                 .shippingAddress(user.getAddress())
                 .createdAt(LocalDate.now())
                 .updatedAt(LocalDate.now())
+                .totalPrice(BigDecimal.ZERO) // ban đầu là 0
                 .build();
 
+        // Lưu để lấy ID
+        Order savedOrder = orderRepository.save(order);
+
         BigDecimal totalPrice = BigDecimal.ZERO;
+        List<OrderItem> orderItems = new ArrayList<>();
+
+        // 3. Duyệt cart items để tạo order items
         for (CartItem cartItem : cartItems) {
             Product product = cartItem.getProduct();
+
+            // Kiểm tra tồn kho
             if (product.getStock() < cartItem.getQuantity()) {
                 throw new IllegalStateException("Insufficient stock for product: " + product.getName());
             }
+
+            // Giảm tồn kho
             product.setStock(product.getStock() - cartItem.getQuantity());
             productRepository.save(product);
 
+            // Tạo order item
             OrderItem orderItem = OrderItem.builder()
-                    .order(order)
-                    .product(cartItem.getProduct())
+                    .order(savedOrder)
+                    .product(product)
                     .quantity(cartItem.getQuantity())
-                    .price(cartItem.getProduct().getPrice())
+                    .price(product.getPrice())
                     .build();
-            orderItemRepository.save(orderItem);
 
-            totalPrice = totalPrice.add(cartItem.getProduct().getPrice().multiply(BigDecimal.valueOf(cartItem.getQuantity())));
+            orderItems.add(orderItemRepository.save(orderItem));
+
+            // Tính tổng giá
+            totalPrice = totalPrice.add(
+                    product.getPrice().multiply(BigDecimal.valueOf(cartItem.getQuantity()))
+            );
         }
 
-        order.setTotalPrice(totalPrice);
-        Order savedOrder = orderRepository.save(order);
+        // 4. Gán orderItems và cập nhật totalPrice
+        savedOrder.setOrderItems(orderItems);
+        savedOrder.setTotalPrice(totalPrice);
+        savedOrder.setUpdatedAt(LocalDate.now());
 
+        // Lưu lại order đã hoàn chỉnh
+        savedOrder = orderRepository.save(savedOrder);
+
+        // 5. Xoá giỏ hàng
         cartItemRepository.deleteAll(cartItems);
 
         return savedOrder;
     }
+
+
 
     @Override
     @Transactional

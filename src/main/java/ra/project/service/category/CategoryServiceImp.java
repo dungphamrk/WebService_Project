@@ -48,7 +48,7 @@ public class CategoryServiceImp implements CategoryService {
     public Boolean deleteCategory(Integer categoryId) {
         Category category = categoryRepository.findById(categoryId)
                 .orElseThrow(() -> new NoSuchElementException("Category not found"));
-        if (category.getProducts() == null  ) {
+        if (category.getProducts().isEmpty()) {
             categoryRepository.delete(category);
             return true;
         }else {

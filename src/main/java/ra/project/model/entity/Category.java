@@ -17,7 +17,7 @@ public class Category {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
-    @Column(length = 255, nullable = false)
+    @Column(length = 255, nullable = false,unique = true)
     private String name;
 
     @Column(columnDefinition = "TEXT")

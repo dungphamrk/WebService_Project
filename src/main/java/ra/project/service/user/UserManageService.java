@@ -8,7 +8,7 @@ import ra.project.model.enums.UserStatus;
 public interface UserManageService {
     Page<User> findAllUsers(Pageable pageable);
     User findUserById(Integer id);
-    public User updateUser(Integer id, User userUpdate);
-    public User updateUserStatus(Integer id, UserStatus status);
-    public void softDeleteUser(Integer id);
+    User updateUser(Integer id, User userUpdate);
+    User updateUserStatus(Integer id, UserStatus status);
+    void softDeleteUser(Integer id);
 }

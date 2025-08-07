@@ -9,6 +9,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import ra.project.model.dto.request.auth.*;
+import ra.project.model.dto.request.auth.UserUpdateRequest;
 import ra.project.model.dto.response.APIResponse;
 import ra.project.model.dto.response.DataResponse;
 import ra.project.model.dto.response.JWTResponse;
@@ -46,7 +47,6 @@ public class AuthController {
     /**
      * Đăng nhập, trả về JWT
      */
-
     @PostMapping("/login")
     public ResponseEntity<APIResponse<JWTResponse>> login(@Valid @RequestBody UserLogin userLogin) {
         JWTResponse jwtResponse = authService.login(userLogin);
@@ -95,7 +95,7 @@ public class AuthController {
      */
     @PutMapping("/profile")
     public ResponseEntity<APIResponse<User>> updateProfile(
-            @Valid @RequestBody UserUpdateRequest userUpdateRequest,
+            @Valid @ModelAttribute UserUpdateRequest userUpdateRequest,
             @AuthenticationPrincipal UserPrincipal userPrincipal
     ) {
         String username = userPrincipal.getUsername();

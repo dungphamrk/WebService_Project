@@ -8,6 +8,8 @@ import org.springframework.web.bind.annotation.*;
 import ra.project.model.dto.request.order.OrderUpdateRequest;
 import ra.project.model.dto.response.APIResponse;
 import ra.project.model.dto.response.DataResponse;
+import ra.project.model.dto.response.order.OrderItemResponse;
+import ra.project.model.dto.response.order.OrderResponse;
 import ra.project.model.entity.Order;
 import ra.project.model.entity.OrderItem;
 import ra.project.model.entity.User;
@@ -17,6 +19,7 @@ import ra.project.service.OrderService;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/orders")
@@ -26,12 +29,29 @@ public class OrderController {
     private OrderService orderService;
 
     @GetMapping
-    public ResponseEntity<APIResponse<Order>> getOrders(@AuthenticationPrincipal UserPrincipal userPrincipal) {
+    public ResponseEntity<APIResponse<OrderResponse>> getOrders(
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
         User user = userPrincipal.getUser();
         String role = userPrincipal.getAuthorities().toString();
         List<Order> orders = orderService.getOrders(user, role);
-        DataResponse<Order> dataResponse = new DataResponse<>(orders, null);
-        APIResponse<Order> apiResponse = new APIResponse<>(
+        List<OrderResponse> orderResponses = orders.stream()
+                .map(order -> new OrderResponse(
+                        order.getId(),
+                        order.getTotalPrice(),
+                        order.getShippingAddress(),
+                        order.getCreatedAt(),
+                        order.getStatus(),
+                        order.getOrderItems().stream()
+                                .map(item -> new OrderItemResponse(
+                                        item.getProduct().getName(),
+                                        item.getQuantity(),
+                                        item.getPrice()
+                                ))
+                                .collect(Collectors.toList())
+                ))
+                .collect(Collectors.toList());
+        DataResponse<OrderResponse> dataResponse = new DataResponse<>(orderResponses, null);
+        APIResponse<OrderResponse> apiResponse = new APIResponse<>(
                 true,
                 "Orders retrieved successfully",
                 dataResponse,
@@ -42,13 +62,27 @@ public class OrderController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<APIResponse<Order>> getOrderById(@AuthenticationPrincipal UserPrincipal userPrincipal,
-                                                           @PathVariable Integer id) {
+    public ResponseEntity<APIResponse<OrderResponse>> getOrderById(@AuthenticationPrincipal UserPrincipal userPrincipal,
+                                                                   @PathVariable Integer id) {
         User user = userPrincipal.getUser();
         String role = userPrincipal.getAuthorities().toString();
         Order order = orderService.getOrderById(id, user, role);
-        DataResponse<Order> dataResponse = new DataResponse<>(Collections.singletonList(order), null);
-        APIResponse<Order> apiResponse = new APIResponse<>(
+        OrderResponse orderResponse = new OrderResponse(
+                order.getId(),
+                order.getTotalPrice(),
+                order.getShippingAddress(),
+                order.getCreatedAt(),
+                order.getStatus(),
+                order.getOrderItems().stream()
+                        .map(item -> new OrderItemResponse(
+                                item.getProduct().getName(),
+                                item.getQuantity(),
+                                item.getPrice()
+                        ))
+                        .collect(Collectors.toList())
+        );
+        DataResponse<OrderResponse> dataResponse = new DataResponse<>(Collections.singletonList(orderResponse), null);
+        APIResponse<OrderResponse> apiResponse = new APIResponse<>(
                 true,
                 "Order retrieved successfully",
                 dataResponse,
@@ -59,11 +93,25 @@ public class OrderController {
     }
 
     @PostMapping
-    public ResponseEntity<APIResponse<Order>> createOrder(@AuthenticationPrincipal UserPrincipal userPrincipal) {
+    public ResponseEntity<APIResponse<OrderResponse>> createOrder(@AuthenticationPrincipal UserPrincipal userPrincipal) {
         User user = userPrincipal.getUser();
         Order order = orderService.createOrderFromCart(user);
-        DataResponse<Order> dataResponse = new DataResponse<>(Collections.singletonList(order), null);
-        APIResponse<Order> apiResponse = new APIResponse<>(
+        OrderResponse orderResponse = new OrderResponse(
+                order.getId(),
+                order.getTotalPrice(),
+                order.getShippingAddress(),
+                order.getCreatedAt(),
+                order.getStatus(),
+                order.getOrderItems().stream()
+                        .map(item -> new OrderItemResponse(
+                                item.getProduct().getName(),
+                                item.getQuantity(),
+                                item.getPrice()
+                        ))
+                        .collect(Collectors.toList())
+        );
+        DataResponse<OrderResponse> dataResponse = new DataResponse<>(Collections.singletonList(orderResponse), null);
+        APIResponse<OrderResponse> apiResponse = new APIResponse<>(
                 true,
                 "Order created successfully",
                 dataResponse,
@@ -74,13 +122,27 @@ public class OrderController {
     }
 
     @PutMapping("/{id}/status")
-    public ResponseEntity<APIResponse<Order>> updateOrderStatus(@AuthenticationPrincipal UserPrincipal userPrincipal,
-                                                                @PathVariable Integer id,
-                                                                @RequestBody String status) {
+    public ResponseEntity<APIResponse<OrderResponse>> updateOrderStatus(@AuthenticationPrincipal UserPrincipal userPrincipal,
+                                                                        @PathVariable Integer id,
+                                                                        @RequestBody String status) {
         User user = userPrincipal.getUser();
         Order order = orderService.updateOrderStatus(id, status, user);
-        DataResponse<Order> dataResponse = new DataResponse<>(Collections.singletonList(order), null);
-        APIResponse<Order> apiResponse = new APIResponse<>(
+        OrderResponse orderResponse = new OrderResponse(
+                order.getId(),
+                order.getTotalPrice(),
+                order.getShippingAddress(),
+                order.getCreatedAt(),
+                order.getStatus(),
+                order.getOrderItems().stream()
+                        .map(item -> new OrderItemResponse(
+                                item.getProduct().getName(),
+                                item.getQuantity(),
+                                item.getPrice()
+                        ))
+                        .collect(Collectors.toList())
+        );
+        DataResponse<OrderResponse> dataResponse = new DataResponse<>(Collections.singletonList(orderResponse), null);
+        APIResponse<OrderResponse> apiResponse = new APIResponse<>(
                 true,
                 "Order status updated successfully",
                 dataResponse,
@@ -91,13 +153,27 @@ public class OrderController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<APIResponse<Order>> updateOrderInfo(@AuthenticationPrincipal UserPrincipal userPrincipal,
-                                                              @PathVariable Integer id,
-                                                              @RequestBody OrderUpdateRequest request) {
+    public ResponseEntity<APIResponse<OrderResponse>> updateOrderInfo(@AuthenticationPrincipal UserPrincipal userPrincipal,
+                                                                      @PathVariable Integer id,
+                                                                      @RequestBody OrderUpdateRequest request) {
         User user = userPrincipal.getUser();
         Order order = orderService.updateOrderInfo(id, request.getShippingAddress(), request.getInternalNotes(), user);
-        DataResponse<Order> dataResponse = new DataResponse<>(Collections.singletonList(order), null);
-        APIResponse<Order> apiResponse = new APIResponse<>(
+        OrderResponse orderResponse = new OrderResponse(
+                order.getId(),
+                order.getTotalPrice(),
+                order.getShippingAddress(),
+                order.getCreatedAt(),
+                order.getStatus(),
+                order.getOrderItems().stream()
+                        .map(item -> new OrderItemResponse(
+                                item.getProduct().getName(),
+                                item.getQuantity(),
+                                item.getPrice()
+                        ))
+                        .collect(Collectors.toList())
+        );
+        DataResponse<OrderResponse> dataResponse = new DataResponse<>(Collections.singletonList(orderResponse), null);
+        APIResponse<OrderResponse> apiResponse = new APIResponse<>(
                 true,
                 "Order updated successfully",
                 dataResponse,
@@ -124,13 +200,20 @@ public class OrderController {
     }
 
     @GetMapping("/{id}/items")
-    public ResponseEntity<APIResponse<OrderItem>> getOrderItems(@AuthenticationPrincipal UserPrincipal userPrincipal,
-                                                                      @PathVariable Integer id) {
+    public ResponseEntity<APIResponse<OrderItemResponse>> getOrderItems(@AuthenticationPrincipal UserPrincipal userPrincipal,
+                                                                   @PathVariable Integer id) {
         User user = userPrincipal.getUser();
         String role = userPrincipal.getAuthorities().toString();
         List<OrderItem> orderItems = orderService.getOrderItems(id, user, role);
-        DataResponse<OrderItem> dataResponse = new DataResponse<>(orderItems, null);
-        APIResponse<OrderItem> apiResponse = new APIResponse<>(
+        List<OrderItemResponse> OrderItemResponses = orderItems.stream()
+                .map(item -> new OrderItemResponse(
+                        item.getProduct().getName(),
+                        item.getQuantity(),
+                        item.getPrice()
+                ))
+                .collect(Collectors.toList());
+        DataResponse<OrderItemResponse> dataResponse = new DataResponse<>(OrderItemResponses, null);
+        APIResponse<OrderItemResponse> apiResponse = new APIResponse<>(
                 true,
                 "Order items retrieved successfully",
                 dataResponse,

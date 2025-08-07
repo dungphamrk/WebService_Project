@@ -27,7 +27,7 @@ public class Invoice {
     @Column(nullable = false)
     private InvoiceStatus status;
 
-    @Column(precision = 10, scale = 2)
+    @Column(precision = 15, scale = 2)
     private BigDecimal totalAmount;
 
     @Column(columnDefinition = "DATE")

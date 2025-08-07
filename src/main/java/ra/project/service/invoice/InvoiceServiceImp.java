@@ -47,12 +47,14 @@ public class InvoiceServiceImp implements InvoiceService {
                 .orElseThrow(() -> new EntityNotFoundException("Invoice not found: " + id));
     }
 
+
+
     @Override
     @Transactional
-    public Invoice createInvoiceFromOrder(Order order) {
-        if (order == null) {
-            throw new IllegalArgumentException("Order cannot be null");
-        }
+    public Invoice createInvoiceFromOrder(Integer orderId) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new EntityNotFoundException("Order not found with ID: " + orderId));
+
         Invoice invoice = Invoice.builder()
                 .order(order)
                 .status(InvoiceStatus.UNPAID)
@@ -60,6 +62,7 @@ public class InvoiceServiceImp implements InvoiceService {
                 .createdAt(LocalDate.now())
                 .updatedAt(LocalDate.now())
                 .build();
+
         return invoiceRepository.save(invoice);
     }
 

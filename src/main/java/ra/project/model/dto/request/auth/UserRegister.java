@@ -32,7 +32,6 @@ public class UserRegister {
     @Size(max = 255, message = "Password cannot exceed 255 characters")
     private String password;
 
-    // Added validation for phone format
     //Cần validate unique trong service
     @Size(max = 15, message = "Phone number cannot exceed 15 characters")
     private String phone;

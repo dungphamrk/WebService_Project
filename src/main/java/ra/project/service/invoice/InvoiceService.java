@@ -11,7 +11,7 @@ import java.time.LocalDate;
 public interface InvoiceService {
     Page<Invoice> getInvoices(Pageable pageable, InvoiceStatus status, LocalDate startDate, LocalDate endDate);
     Invoice getInvoiceById(Integer id);
-    Invoice createInvoiceFromOrder(Order order);
+    Invoice createInvoiceFromOrder(Integer orderId);
     Invoice updateInvoiceStatus(Integer id, InvoiceStatus status);
     Invoice getInvoiceByOrderId(Integer orderId);
 }

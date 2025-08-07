@@ -14,12 +14,10 @@ import ra.project.model.dto.response.APIResponse;
 import ra.project.model.dto.response.DataResponse;
 import ra.project.model.dto.response.Pagination;
 import ra.project.model.entity.Category;
-import ra.project.model.entity.User;
 import ra.project.service.category.CategoryService;
 
 import java.time.LocalDateTime;
 import java.util.Collections;
-import java.util.List;
 
 @Controller
 @RequestMapping("api/categories")
@@ -78,7 +76,6 @@ public class CategoryController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<APIResponse<Category>> deleteCategory(@PathVariable Integer id) {
-        Category category =categoryService.findCategoryById(id);
         APIResponse<Category> response;
         if (categoryService.deleteCategory(id)){
             response = new APIResponse<>(

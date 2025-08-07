@@ -34,6 +34,4 @@ public class ProductRequest {
     @NotNull(message = "Category ID cannot be null")
     private Integer categoryId;
 
-    @JsonFormat(pattern = "dd/MM/yyyy")
-    private LocalDate createdAt;
 }

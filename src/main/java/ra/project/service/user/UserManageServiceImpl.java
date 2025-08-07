@@ -9,6 +9,8 @@ import ra.project.model.enums.DeletionStatus;
 import ra.project.model.enums.UserStatus;
 import ra.project.repository.UserRepository;
 
+import java.time.LocalDate;
+
 
 @Service
 public class UserManageServiceImpl implements UserManageService{
@@ -24,22 +26,39 @@ public class UserManageServiceImpl implements UserManageService{
                 .orElseThrow(() -> new RuntimeException("User not found with id: " + id));
     }
 
+    @Override
     public User updateUser(Integer id, User userUpdate) {
         User existingUser = findUserById(id);
-        if (userRepository.existsByUsername(userUpdate.getUsername()) &&
-                !existingUser.getUsername().equals(userUpdate.getUsername())) {
-            throw new RuntimeException("Username already exists");
-        }
-        if (userRepository.existsByEmail(userUpdate.getEmail()) &&
+
+        // Kiểm tra email trùng
+        if (userUpdate.getEmail() != null &&
+                userRepository.existsByEmail(userUpdate.getEmail()) &&
                 !existingUser.getEmail().equals(userUpdate.getEmail())) {
             throw new RuntimeException("Email already exists");
         }
-        existingUser.setUsername(userUpdate.getUsername());
-        existingUser.setEmail(userUpdate.getEmail());
-        existingUser.setFullname(userUpdate.getFullname());
-        // Không cập nhật role
+
+        if (userUpdate.getEmail() != null) existingUser.setEmail(userUpdate.getEmail());
+        if (userUpdate.getFullname() != null) existingUser.setFullname(userUpdate.getFullname());
+        if (userUpdate.getPhone() != null) existingUser.setPhone(userUpdate.getPhone());
+        if (userUpdate.getAddress() != null) existingUser.setAddress(userUpdate.getAddress());
+        if (userUpdate.getStatus() != null) existingUser.setStatus(userUpdate.getStatus());
+        if (userUpdate.getIsLogin() != null) existingUser.setIsLogin(userUpdate.getIsLogin());
+        if (userUpdate.getIsDeleted() != null) existingUser.setIsDeleted(userUpdate.getIsDeleted());
+
+        // Nếu Manager được phép đổi roles
+        if (userUpdate.getRoles() != null) {
+            existingUser.setRoles(userUpdate.getRoles());
+        }
+
+        // Nếu Manager được phép đổi cartItems (hiếm gặp nhưng bạn đã có sẵn)
+        if (userUpdate.getCartItems() != null) {
+            existingUser.setCartItems(userUpdate.getCartItems());
+        }
+        existingUser.setUpdatedAt(LocalDate.now());
+
         return userRepository.save(existingUser);
     }
+
 
     public User updateUserStatus(Integer id, UserStatus status) {
         User existingUser = findUserById(id);

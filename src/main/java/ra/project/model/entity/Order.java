@@ -6,6 +6,7 @@ import ra.project.model.enums.OrderStatus;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 @Entity
@@ -33,7 +34,7 @@ public class Order {
     @Column(columnDefinition = "TEXT")
     private String internalNotes;
 
-    @Column(precision = 10, scale = 2)
+    @Column(precision = 15, scale = 2)
     private BigDecimal totalPrice;
 
     @Column(columnDefinition = "DATE")
@@ -42,11 +43,9 @@ public class Order {
     @Column(columnDefinition = "DATE")
     private LocalDate updatedAt;
 
-    @OneToMany(mappedBy = "order")
-    private List<OrderItem> orderItems;
+    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<OrderItem> orderItems = new ArrayList<>();
 
     @OneToMany(mappedBy = "order")
     private List<Invoice> invoices;
-
-
 }

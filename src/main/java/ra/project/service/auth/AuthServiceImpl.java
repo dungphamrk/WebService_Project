@@ -4,7 +4,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -44,13 +43,17 @@ public class AuthServiceImpl implements AuthService {
 
     @Autowired
     private VerificationTokenRepository verificationTokenRepository;
+
     @Autowired
     private CloudinaryService cloudinaryService;
     private final PasswordEncoder passwordEncoder =  new BCryptPasswordEncoder();
+
     @Autowired
     private RoleRepository roleRepository;
+
     @Autowired
     private JWTProvider jwtProvider;
+
     @Autowired
     private AuthenticationManager authenticationManager;
 
@@ -120,21 +123,17 @@ public class AuthServiceImpl implements AuthService {
         User currentUser = userRepository.findByUsername(userDetails.getUsername())
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        // Kiểm tra trạng thái verify
         if (currentUser.getIsVerify() == VerificationStatus.NOT_VERIFIED) {
             throw new RuntimeException(
                     "Your account has not been verified. Please verify your email before logging in."
             );
         }
 
-        // Tạo token
         String token = jwtProvider.generateToken(userDetails.getUsername());
 
-        // Cập nhật trạng thái đăng nhập
         currentUser.setIsLogin(LoginState.LOGGED_IN);
         userRepository.save(currentUser);
 
-        // Trả về JWTResponse
         return JWTResponse.builder()
                 .username(userDetails.getUsername())
                 .fullname(userDetails.getUser().getFullname())
@@ -204,19 +203,46 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new NoSuchElementException("User not found"));
 
-        user.setFullname(userUpdateRequest.getFullname());
-        user.setAddress(userUpdateRequest.getAddress());
-        user.setPhone(userUpdateRequest.getPhone());
+        // Cập nhật email nếu được gửi và khác email cũ
+        if (userUpdateRequest.getEmail() != null && !userUpdateRequest.getEmail().isBlank()) {
+            String newEmail = userUpdateRequest.getEmail().trim();
+            if (!newEmail.equals(user.getEmail())) {
+                // Kiểm tra email trùng
+                if (userRepository.existsByEmail(newEmail)) {
+                    throw new IllegalArgumentException("Email is already in use");
+                }
+                user.setEmail(newEmail);
+            }
+        }
+
+        // Cập nhật fullname nếu được gửi
+        if (userUpdateRequest.getFullname() != null && !userUpdateRequest.getFullname().isBlank()) {
+            user.setFullname(userUpdateRequest.getFullname().trim());
+        }
+
+        // Cập nhật address nếu được gửi
+        if (userUpdateRequest.getAddress() != null && !userUpdateRequest.getAddress().isBlank()) {
+            user.setAddress(userUpdateRequest.getAddress().trim());
+        }
+
+        // Cập nhật phone nếu được gửi
+        if (userUpdateRequest.getPhone() != null && !userUpdateRequest.getPhone().isBlank()) {
+            user.setPhone(userUpdateRequest.getPhone().trim());
+        }
+
+        // Cập nhật avatar nếu được gửi
         if (userUpdateRequest.getAvatar() != null && !userUpdateRequest.getAvatar().isEmpty()) {
             try {
                 String imageUrl = cloudinaryService.uploadFile(userUpdateRequest.getAvatar());
                 user.setAvatar(imageUrl);
             } catch (IOException e) {
-                throw new RuntimeException("Tải ảnh lên thất bại", e);
+                throw new RuntimeException("Failed to upload avatar", e);
             }
         }
+
         return userRepository.save(user);
     }
+
 
     @Override
     public void changePassword(String username, ChangePasswordRequest changePasswordRequest) {

@@ -34,7 +34,7 @@ public class Product {
     @JoinColumn(name = "category_id", nullable = false)
     private Category category;
 
-    @Column(columnDefinition = "BIT default 0")
+    @Enumerated(EnumType.STRING)
     private DeletionStatus isDeleted;
 
     @Column(columnDefinition = "DATE")

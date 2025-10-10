@@ -1,4 +1,6 @@
 use javaweb_service_project;
+
+-- Insert Roles
 INSERT INTO roles (name)
 VALUES ('ROLE_ADMIN'),
        ('ROLE_SALES'),
@@ -36,7 +38,7 @@ VALUES ('Electronics', 'Devices and gadgets', '2025-08-01', '2025-08-01'),
        ('Home Appliances', 'Household appliances', '2025-08-01', '2025-08-01'),
        ('Toys', 'Children’s toys and games', '2025-08-01', '2025-08-01');
 
--- Insert Products (at least 3 per category)
+-- Insert Products
 INSERT INTO products (name, description, price, stock, category_id, is_deleted, deleted_at, created_at, updated_at)
 VALUES
 -- Electronics
@@ -62,43 +64,66 @@ VALUES
 
 -- Insert Cart Items
 INSERT INTO cart_items (user_id, product_id, quantity, created_at, updated_at)
-VALUES (1, 1, 2, '2025-08-02', '2025-08-02'),  -- John Doe: Smartphone
-       (2, 4, 3, '2025-08-02', '2025-08-02'),  -- Jane Smith: T-Shirt
-       (3, 7, 1, '2025-08-02', '2025-08-02'),  -- Alice Brown: Fiction Novel
-       (4, 10, 1, '2025-08-02', '2025-08-02'), -- Bob Jones: Blender
-       (5, 13, 2, '2025-08-02', '2025-08-02');
--- Emma Wilson: Action Figure
+VALUES (1, 2, 1, '2025-08-04', '2025-08-04'),
+       (2, 5, 2, '2025-08-04', '2025-08-04'),
+       (3, 6, 1, '2025-08-04', '2025-08-04'),
+       (4, 9, 2, '2025-08-04', '2025-08-04'),
+       (5, 11, 1, '2025-08-04', '2025-08-04'),
+       (1, 8, 2, '2025-08-05', '2025-08-05'),
+       (2, 12, 3, '2025-08-05', '2025-08-05'),
+       (3, 14, 1, '2025-08-05', '2025-08-05'),
+       (4, 15, 1, '2025-08-05', '2025-08-05'),
+       (5, 7, 1, '2025-08-05', '2025-08-05');
 
 -- Insert Orders
 INSERT INTO orders (user_id, status, shipping_address, internal_notes, total_price, created_at, updated_at)
-VALUES (1, 'PENDING', '123 Main St, City A', 'Urgent delivery', 1499.97, '2025-08-03', '2025-08-03'),
-       (2, 'CONFIRMED', '456 Elm St, City B', NULL, 149.97, '2025-08-03', '2025-08-03'),
-       (3, 'SHIPPED', '789 Oak St, City C', 'Gift wrap', 14.99, '2025-08-03', '2025-08-03'),
-       (4, 'CONFIRMED', '101 Pine St, City D', NULL, 79.99, '2025-08-03', '2025-08-03'),
-       (5, 'CANCELLED', '202 Maple St, City E', 'Customer cancelled', 89.98, '2025-08-03', '2025-08-03');
+VALUES (1, 'CONFIRMED', '123 Main St, City A', NULL, 39.98, '2025-08-04', '2025-08-04'),
+       (2, 'PENDING', '456 Elm St, City B', 'Gift order', 49.99, '2025-08-04', '2025-08-04'),
+       (3, 'SHIPPED', '789 Oak St, City C', NULL, 1299.99, '2025-08-04', '2025-08-04'),
+       (4, 'CANCELLED', '101 Pine St, City D', 'Wrong address', 44.99, '2025-08-04', '2025-08-04'),
+       (5, 'SHIPPED', '202 Maple St, City E', NULL, 19.99, '2025-08-04', '2025-08-04'),
+       (1, 'PENDING', '123 Main St, City A', NULL, 129.99, '2025-08-05', '2025-08-05'),
+       (2, 'CONFIRMED', '456 Elm St, City B', NULL, 79.98, '2025-08-05', '2025-08-05'),
+       (3, 'CONFIRMED', '789 Oak St, City C', NULL, 44.99, '2025-08-05', '2025-08-05'),
+       (4, 'SHIPPED', '101 Pine St, City D', NULL, 99.99, '2025-08-05', '2025-08-05'),
+       (5, 'PENDING', '202 Maple St, City E', NULL, 34.99, '2025-08-05', '2025-08-05');
 
--- Insert Order Items
+-- Insert Order Items (Sửa order_id để khớp với id từ 1 đến 10 trong bảng orders)
 INSERT INTO order_items (order_id, product_id, quantity, price)
-VALUES (1, 1, 2, 699.99), -- Order 1: Smartphone
-       (1, 3, 1, 99.99),  -- Order 1: Earbuds
-       (2, 4, 3, 49.99),  -- Order 2: T-Shirt
-       (3, 7, 1, 14.99),  -- Order 3: Fiction Novel
-       (4, 10, 1, 79.99), -- Order 4: Blender
-       (5, 13, 2, 44.99);
--- Order 5: Action Figure
+VALUES (1, 5, 2, 19.99),   -- total_price = 2 * 19.99 = 39.98 (khớp với order id=1)
+       (2, 6, 1, 49.99),   -- total_price = 49.99 (khớp với order id=2)
+       (3, 2, 1, 1299.99), -- total_price = 1299.99 (khớp với order id=3)
+       (4, 13, 1, 44.99),  -- total_price = 44.99 (khớp với order id=4)
+       (5, 4, 1, 19.99),   -- total_price = 19.99 (khớp với order id=5)
+       (6, 11, 1, 129.99), -- total_price = 129.99 (khớp với order id=6)
+       (7, 14, 2, 39.99),  -- total_price = 2 * 39.99 = 79.98 (khớp với order id=7)
+       (8, 15, 1, 44.99),  -- total_price = 44.99 (khớp với order id=8)
+       (9, 6, 1, 99.99),   -- total_price = 99.99 (khớp với order id=9)
+       (10, 12, 1, 34.99);
+-- total_price = 34.99 (khớp với order id=10)
 
--- Insert Invoices
+-- Insert Invoices (Sửa order_id để khớp với id từ 1 đến 10 trong bảng orders)
 INSERT INTO invoices (order_id, status, total_amount, created_at, updated_at)
-VALUES (1, 'UNPAID', 1499.97, '2025-08-03', '2025-08-03'),
-       (2, 'UNPAID', 149.97, '2025-08-03', '2025-08-03'),
-       (3, 'PAID', 14.99, '2025-08-03', '2025-08-03'),
-       (4, 'PAID', 79.99, '2025-08-03', '2025-08-03'),
-       (5, 'FAILED', 89.98, '2025-08-03', '2025-08-03');
+VALUES (1, 'UNPAID', 39.98, '2025-08-04', '2025-08-04'),
+       (2, 'PAID', 49.99, '2025-08-04', '2025-08-04'),
+       (3, 'PAID', 1299.99, '2025-08-04', '2025-08-04'),
+       (4, 'FAILED', 44.99, '2025-08-04', '2025-08-04'),
+       (5, 'PAID', 19.99, '2025-08-04', '2025-08-04'),
+       (6, 'UNPAID', 129.99, '2025-08-05', '2025-08-05'),
+       (7, 'PAID', 79.98, '2025-08-05', '2025-08-05'),
+       (8, 'PAID', 44.99, '2025-08-05', '2025-08-05'),
+       (9, 'FAILED', 99.99, '2025-08-05', '2025-08-05'),
+       (10, 'UNPAID', 34.99, '2025-08-05', '2025-08-05');
 
--- Insert Payments
+-- Insert Payments (Sửa invoice_id để khớp với id từ 1 đến 10 trong bảng invoices)
 INSERT INTO payments (invoice_id, method, amount, status, transaction_id, created_at)
-VALUES (1, 'CREDIT_CARD', 1499.97, 'PENDING', 'TXN1001', '2025-08-03'),
-       (2, 'PAYPAL', 149.97, 'SUCCESS', 'TXN1002', '2025-08-03'),
-       (3, 'BANK_TRANSFER', 14.99, 'SUCCESS', 'TXN1003', '2025-08-03'),
-       (4, 'CREDIT_CARD', 79.99, 'SUCCESS', 'TXN1004', '2025-08-03'),
-       (5, 'PAYPAL', 89.98, 'FAILED', 'TXN1005', '2025-08-03');
+VALUES (1, 'CREDIT_CARD', 39.98, 'PENDING', 'TXN1006', '2025-08-04'),
+       (2, 'BANK_TRANSFER', 49.99, 'SUCCESS', 'TXN1007', '2025-08-04'),
+       (3, 'PAYPAL', 1299.99, 'SUCCESS', 'TXN1008', '2025-08-04'),
+       (4, 'CREDIT_CARD', 44.99, 'FAILED', 'TXN1009', '2025-08-04'),
+       (5, 'PAYPAL', 19.99, 'SUCCESS', 'TXN1010', '2025-08-04'),
+       (6, 'CREDIT_CARD', 129.99, 'PENDING', 'TXN1011', '2025-08-05'),
+       (7, 'BANK_TRANSFER', 79.98, 'SUCCESS', 'TXN1012', '2025-08-05'),
+       (8, 'PAYPAL', 44.99, 'SUCCESS', 'TXN1013', '2025-08-05'),
+       (9, 'PAYPAL', 99.99, 'FAILED', 'TXN1014', '2025-08-05'),
+       (10, 'CREDIT_CARD', 34.99, 'PENDING', 'TXN1015', '2025-08-05');
